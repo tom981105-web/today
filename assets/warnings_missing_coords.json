@@ -1,0 +1,18 @@
+{
+  "generatedAt": "2026-06-03T14:16:30.138Z",
+  "source": {
+    "regions": "data/regions_raw.csv",
+    "centroids": "data/region_centroids.csv"
+  },
+  "count": 1,
+  "rows": [
+    {
+      "row": 7,
+      "sido": "부산광역시",
+      "sigungu": "해운대구",
+      "dong": "좌표없는동",
+      "code": "26350511",
+      "reason": "region_centroids.csv에 code와 매칭되는 lat/lng가 없습니다."
+    }
+  ]
+}

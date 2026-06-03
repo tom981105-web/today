@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="우리동네 날씨, 미세먼지, 자외선으로 오늘의 생활 행동을 판단하는 한국 전용 대시보드">
+  <link rel="icon" href="data:,">
+  <title>오늘 나가도 돼?</title>
+  <style>
+    :root {
+      --page: #eaf8ff;
+      --page-2: #f7fcff;
+      --surface: #ffffff;
+      --soft: #f5fafc;
+      --text: #142d3e;
+      --muted: #65798a;
+      --line: #d7e8f0;
+      --primary: #116ec8;
+      --primary-dark: #0b579f;
+      --good: #158451;
+      --good-bg: #e6f7ee;
+      --normal: #9e6a00;
+      --normal-bg: #fff3c8;
+      --caution: #d15d13;
+      --caution-bg: #fff0e4;
+      --bad: #c82d2d;
+      --bad-bg: #ffe8e8;
+      --shadow: 0 14px 34px rgba(38, 101, 141, 0.14);
+      --radius: 8px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", Roboto, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-width: 320px;
+      background: var(--page);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: linear-gradient(180deg, #dff5ff 0%, var(--page) 42%, var(--page-2) 100%);
+      letter-spacing: 0;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button,
+    select {
+      border: 0;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:disabled,
+    select:disabled,
+    input:disabled {
+      cursor: not-allowed;
+      opacity: 0.58;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .app {
+      width: min(100%, 1120px);
+      margin: 0 auto;
+      padding: 18px 14px 30px;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 8px 0 16px;
+    }
+
+    .title h1 {
+      margin: 0;
+      font-size: clamp(2.05rem, 8vw, 3.75rem);
+      line-height: 1.03;
+      letter-spacing: 0;
+      color: #102d43;
+    }
+
+    .title p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.45;
+      font-weight: 800;
+    }
+
+    .api-link {
+      flex: 0 0 auto;
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--primary-dark);
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 1000;
+      white-space: nowrap;
+    }
+
+    .panel {
+      border: 1px solid rgba(215, 232, 240, 0.95);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow);
+    }
+
+    .region-card {
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .region-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      min-height: 44px;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 1000;
+      box-shadow: 0 7px 18px rgba(55, 122, 160, 0.08);
+      transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn.primary {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn.primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn.small {
+      min-height: 34px;
+      padding: 0 10px;
+      font-size: 0.84rem;
+      box-shadow: none;
+    }
+
+    .span-all {
+      grid-column: 1 / -1;
+    }
+
+    .selector-grid {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 1000;
+    }
+
+    .select,
+    .search-input {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 0 12px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      font-weight: 850;
+      box-shadow: 0 7px 18px rgba(55, 122, 160, 0.08);
+    }
+
+    .select:focus,
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(17, 110, 200, 0.14);
+    }
+
+    .search-wrap {
+      position: relative;
+      margin-bottom: 8px;
+    }
+
+    .autocomplete {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 20;
+      display: none;
+      max-height: 248px;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 18px 34px rgba(32, 91, 128, 0.18);
+    }
+
+    .autocomplete.show {
+      display: grid;
+    }
+
+    .suggestion {
+      min-height: 44px;
+      display: grid;
+      gap: 2px;
+      padding: 9px 12px;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      border-bottom: 1px solid #edf5f8;
+    }
+
+    .suggestion:last-child {
+      border-bottom: 0;
+    }
+
+    .suggestion strong {
+      font-size: 0.92rem;
+      line-height: 1.25;
+    }
+
+    .suggestion span {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .meta-row {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip-section {
+      display: grid;
+      gap: 6px;
+    }
+
+    .chip-title {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 1000;
+    }
+
+    .chip-list {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 1px 2px 4px;
+      scrollbar-width: thin;
+    }
+
+    .chip {
+      flex: 0 0 auto;
+      min-height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 0.8rem;
+      font-weight: 1000;
+      white-space: nowrap;
+    }
+
+    .chip.active {
+      border-color: var(--primary);
+      background: #e3f2ff;
+      color: var(--primary-dark);
+    }
+
+    .help-text {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 0.79rem;
+      line-height: 1.45;
+      font-weight: 700;
+    }
+
+    .data-notice {
+      display: none;
+      margin: 10px 0 0;
+      padding: 11px 12px;
+      border: 1px solid #ffdfaa;
+      border-radius: var(--radius);
+      background: var(--normal-bg);
+      color: #765200;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      font-weight: 850;
+    }
+
+    .data-notice.show {
+      display: block;
+    }
+
+    .status {
+      display: none;
+      align-items: flex-start;
+      gap: 9px;
+      margin: 0 0 14px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.86);
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      font-weight: 750;
+    }
+
+    .status.show {
+      display: flex;
+    }
+
+    .status.success {
+      border-color: #bde8ce;
+      background: var(--good-bg);
+      color: #16623f;
+    }
+
+    .status.warning {
+      border-color: #ffdeaa;
+      background: var(--normal-bg);
+      color: #765200;
+    }
+
+    .status.error {
+      border-color: #ffc4c4;
+      background: var(--bad-bg);
+      color: #942222;
+    }
+
+    .loading-line {
+      display: none;
+      min-height: 4px;
+      margin: -4px 0 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, var(--primary), transparent);
+      animation: loading 1.15s infinite;
+    }
+
+    .loading-line.show {
+      display: block;
+    }
+
+    @keyframes loading {
+      from { transform: translateX(-42%); opacity: 0.55; }
+      50% { opacity: 1; }
+      to { transform: translateX(42%); opacity: 0.55; }
+    }
+
+    .dashboard {
+      display: grid;
+      gap: 14px;
+    }
+
+    .empty {
+      padding: 30px 16px;
+      text-align: center;
+      color: var(--muted);
+      line-height: 1.55;
+      font-weight: 750;
+    }
+
+    .empty strong {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--text);
+      font-size: 1.12rem;
+    }
+
+    .hero {
+      padding: 18px;
+      overflow: hidden;
+      background: var(--surface);
+      border-top: 7px solid var(--good);
+    }
+
+    .hero.good { border-top-color: var(--good); }
+    .hero.normal { border-top-color: var(--normal); }
+    .hero.caution { border-top-color: var(--caution); }
+    .hero.bad { border-top-color: var(--bad); }
+
+    .hero-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .place h2 {
+      margin: 0;
+      font-size: 1.22rem;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .place p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.4;
+      font-weight: 800;
+    }
+
+    .hero-tools {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .hero-main {
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .score {
+      width: 118px;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 8px solid var(--good);
+      background: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85), 0 12px 24px rgba(42, 98, 135, 0.16);
+    }
+
+    .score.normal { border-color: var(--normal); }
+    .score.caution { border-color: var(--caution); }
+    .score.bad { border-color: var(--bad); }
+
+    .score strong {
+      display: block;
+      text-align: center;
+      font-size: 2.42rem;
+      line-height: 0.94;
+      letter-spacing: 0;
+    }
+
+    .score span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 1000;
+      text-align: center;
+    }
+
+    .judgement {
+      min-width: 0;
+    }
+
+    .badge,
+    .result-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 27px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 1000;
+      white-space: nowrap;
+    }
+
+    .badge.good,
+    .tone-good {
+      background: var(--good-bg);
+      color: var(--good);
+    }
+
+    .badge.normal,
+    .tone-normal {
+      background: var(--normal-bg);
+      color: var(--normal);
+    }
+
+    .badge.caution,
+    .tone-caution {
+      background: var(--caution-bg);
+      color: var(--caution);
+    }
+
+    .badge.bad,
+    .tone-bad {
+      background: var(--bad-bg);
+      color: var(--bad);
+    }
+
+    .judgement h3 {
+      margin: 10px 0 8px;
+      font-size: clamp(1.55rem, 7vw, 2.75rem);
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .judgement p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+      line-height: 1.5;
+      font-weight: 800;
+    }
+
+    .penalties {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 15px;
+    }
+
+    .penalty {
+      min-height: 30px;
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #f1f6fa;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 1000;
+    }
+
+    .time-card {
+      padding: 12px;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 0 2px;
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      line-height: 1.25;
+    }
+
+    .section-title span {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 850;
+      text-align: right;
+    }
+
+    .time-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-top: 9px;
+      scrollbar-width: thin;
+    }
+
+    .content-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .life-grid,
+    .mode-grid,
+    .metric-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .life-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .life-card,
+    .mode-card,
+    .metric-card,
+    .hour-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 8px 20px rgba(55, 122, 160, 0.08);
+    }
+
+    .life-card {
+      min-height: 132px;
+      display: grid;
+      align-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-top: 5px solid var(--good);
+    }
+
+    .life-card.good { border-top-color: var(--good); }
+    .life-card.normal { border-top-color: var(--normal); }
+    .life-card.caution { border-top-color: var(--caution); }
+    .life-card.bad { border-top-color: var(--bad); }
+
+    .life-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .icon {
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--soft);
+      color: var(--primary-dark);
+      font-size: 1.12rem;
+      font-weight: 1000;
+      flex: 0 0 auto;
+    }
+
+    .life-card h3,
+    .mode-card h3 {
+      margin: 7px 0 0;
+      font-size: 0.98rem;
+      line-height: 1.25;
+    }
+
+    .life-card p,
+    .mode-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.42;
+      font-weight: 750;
+    }
+
+    .mode-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .mode-card {
+      min-height: 92px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 11px;
+      padding: 12px;
+    }
+
+    .mode-copy {
+      min-width: 0;
+    }
+
+    .mode-copy h3 {
+      margin-top: 0;
+    }
+
+    .details {
+      overflow: hidden;
+    }
+
+    .details summary {
+      min-height: 52px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 0 14px;
+      cursor: pointer;
+      list-style: none;
+      font-weight: 1000;
+    }
+
+    .details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .details summary span {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 850;
+    }
+
+    .details-body {
+      padding: 0 12px 12px;
+    }
+
+    .metric-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .metric-card {
+      min-height: 88px;
+      display: grid;
+      gap: 8px;
+      align-content: space-between;
+      padding: 11px;
+    }
+
+    .metric-card .name {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 1000;
+    }
+
+    .metric-card .value {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .metric-card strong {
+      font-size: 1.38rem;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .metric-card .unit {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 1000;
+      overflow-wrap: anywhere;
+    }
+
+    .hourly {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      padding: 2px 2px 10px;
+      scrollbar-width: thin;
+    }
+
+    .hour-card {
+      flex: 0 0 136px;
+      min-height: 166px;
+      display: grid;
+      align-content: space-between;
+      gap: 8px;
+      padding: 12px;
+      scroll-snap-align: start;
+    }
+
+    .hour-card .time {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 1000;
+    }
+
+    .hour-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hour-main strong {
+      font-size: 1.5rem;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .weather-icon {
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--soft);
+      color: var(--primary-dark);
+      font-weight: 1000;
+    }
+
+    .hour-detail {
+      display: grid;
+      gap: 3px;
+      color: var(--muted);
+      font-size: 0.75rem;
+      line-height: 1.3;
+      font-weight: 850;
+    }
+
+    .footer {
+      margin-top: 24px;
+      padding: 16px 0 6px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      font-weight: 750;
+    }
+
+    .footer a {
+      color: var(--primary-dark);
+      font-weight: 1000;
+      text-decoration: none;
+    }
+
+    @media (max-width: 420px) {
+      .top,
+      .hero-head {
+        display: grid;
+      }
+
+      .api-link {
+        justify-self: start;
+      }
+
+      .hero-tools {
+        justify-content: flex-start;
+      }
+
+      .hero-main {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+      }
+
+      .penalties {
+        justify-content: center;
+      }
+
+      .mode-card {
+        grid-template-columns: auto 1fr;
+      }
+
+      .mode-card .result-badge {
+        grid-column: 2;
+        justify-self: start;
+      }
+    }
+
+    @media (min-width: 640px) {
+      .app {
+        padding: 26px 20px 36px;
+      }
+
+      .region-actions {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .span-all {
+        grid-column: auto;
+      }
+
+      .selector-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .meta-row {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .life-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .mode-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .metric-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 940px) {
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(330px, 0.86fr) minmax(520px, 1.14fr);
+        gap: 14px;
+        align-items: start;
+      }
+
+      .sticky {
+        position: sticky;
+        top: 18px;
+        display: grid;
+        gap: 14px;
+      }
+
+      .score {
+        width: 132px;
+      }
+
+      .hero-main {
+        grid-template-columns: 132px 1fr;
+      }
+
+      .metric-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="title">
+        <h1>오늘 나가도 돼?</h1>
+        <p>우리동네 날씨·미세먼지·자외선으로 생활 판단</p>
+      </div>
+      <a class="api-link" href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+        <span aria-hidden="true">↗</span> API 출처
+      </a>
+    </header>
+
+    <section class="region-card panel" aria-label="지역 선택">
+      <div class="region-actions">
+        <button class="btn primary span-all" id="lookupButton" type="button">
+          <span aria-hidden="true">✓</span> 조회하기
+        </button>
+        <button class="btn" id="geoButton" type="button">
+          <span aria-hidden="true">⌖</span> 내 위치
+        </button>
+        <button class="btn" id="favoriteSaveButton" type="button">
+          <span aria-hidden="true">★</span> 즐겨찾기 저장
+        </button>
+        <button class="btn" id="refreshButton" type="button">
+          <span aria-hidden="true">↻</span> 새로고침
+        </button>
+      </div>
+
+      <div class="selector-grid">
+        <div class="field">
+          <label for="sidoSelect">시/도</label>
+          <select class="select" id="sidoSelect">
+            <option value="">지역 데이터 불러오는 중</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sigunguSelect">시/군/구</label>
+          <select class="select" id="sigunguSelect" disabled>
+            <option value="">시/군/구 선택</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dongSelect">읍/면/동</label>
+          <select class="select" id="dongSelect" disabled>
+            <option value="">읍/면/동 선택</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <label class="sr-only" for="regionSearch">한국 지역 검색</label>
+        <input class="search-input" id="regionSearch" type="search" placeholder="동 이름 검색 예: 월계1동, 연동, 역삼1동" autocomplete="off">
+        <div class="autocomplete" id="autocompleteList" role="listbox" aria-label="한국 지역 자동완성"></div>
+      </div>
+
+      <div class="meta-row">
+        <div class="chip-section">
+          <div class="chip-title">최근 조회 지역</div>
+          <div class="chip-list" id="recentList"></div>
+        </div>
+        <div class="chip-section">
+          <div class="chip-title">즐겨찾기 지역</div>
+          <div class="chip-list" id="favoriteList"></div>
+        </div>
+      </div>
+
+      <div class="data-notice" id="dataNotice"></div>
+      <p class="help-text">지역 데이터는 <code>assets/korea_regions.json</code> 파일에서만 불러옵니다. 전국 전체 데이터로 교체해도 코드 수정 없이 동작합니다.</p>
+    </section>
+
+    <div class="loading-line" id="loadingLine"></div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+
+    <section class="dashboard" id="dashboard">
+      <div class="empty panel">
+        <strong>우리동네를 먼저 선택해 주세요.</strong>
+        시/도 → 시/군/구 → 읍/면/동을 선택하거나 동 이름을 검색하면 오늘의 생활 판단을 보여드려요.
+      </div>
+    </section>
+
+    <footer class="footer">
+      API 출처:
+      <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo Weather API</a>,
+      <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noreferrer">Open-Meteo Air Quality API</a>
+    </footer>
+  </main>
+
+  <script>
+    const WEATHER_API = "https://api.open-meteo.com/v1/forecast";
+    const AIR_API = "https://air-quality-api.open-meteo.com/v1/air-quality";
+    const REGION_DATA_URL = "assets/korea_regions.json";
+    // 개발자 안내:
+    // - 전국 법정동/행정동 원본 데이터는 행정안전부 행정표준코드 또는 공공데이터포털에서 받아야 합니다.
+    // - 읍면동 중심 좌표는 브이월드 SHP/GeoJSON 또는 신뢰 가능한 지오코딩으로 생성해야 합니다.
+    // - 최종 assets/korea_regions.json만 같은 구조로 교체하면 코드 수정 없이 전국 지역이 작동합니다.
+    const STORAGE_KEYS = {
+      favorite: "today-outing-favorite-regions",
+      recent: "today-outing-recent-regions",
+      last: "today-outing-last-region"
+    };
+
+    const PERIODS = [
+      { id: "now", label: "지금", hour: null },
+      { id: "morning", label: "오전", hour: 9 },
+      { id: "afternoon", label: "오후", hour: 14 },
+      { id: "commute", label: "퇴근길", hour: 18 },
+      { id: "night", label: "밤", hour: 21 }
+    ];
+
+    const WEATHER_META = {
+      0: ["맑음", "☀"],
+      1: ["대체로 맑음", "◐"],
+      2: ["구름 조금", "☁"],
+      3: ["흐림", "☁"],
+      45: ["안개", "≋"],
+      48: ["서리 안개", "≋"],
+      51: ["약한 이슬비", "☂"],
+      53: ["이슬비", "☂"],
+      55: ["강한 이슬비", "☂"],
+      56: ["어는 이슬비", "☂"],
+      57: ["강한 어는 이슬비", "☂"],
+      61: ["약한 비", "☂"],
+      63: ["비", "☂"],
+      65: ["강한 비", "☂"],
+      66: ["어는 비", "☂"],
+      67: ["강한 어는 비", "☂"],
+      71: ["약한 눈", "❄"],
+      73: ["눈", "❄"],
+      75: ["강한 눈", "❄"],
+      77: ["싸락눈", "❄"],
+      80: ["약한 소나기", "☂"],
+      81: ["소나기", "☂"],
+      82: ["강한 소나기", "☂"],
+      85: ["약한 눈 소나기", "❄"],
+      86: ["눈 소나기", "❄"],
+      95: ["뇌우", "⚡"],
+      96: ["우박 동반 뇌우", "⚡"],
+      99: ["강한 우박 동반 뇌우", "⚡"]
+    };
+
+    const state = {
+      regions: {},
+      flatRegions: [],
+      selectedRegion: null,
+      currentData: null,
+      selectedPeriod: "now",
+      loading: false
+    };
+
+    const els = {
+      lookupButton: document.getElementById("lookupButton"),
+      geoButton: document.getElementById("geoButton"),
+      favoriteSaveButton: document.getElementById("favoriteSaveButton"),
+      refreshButton: document.getElementById("refreshButton"),
+      sidoSelect: document.getElementById("sidoSelect"),
+      sigunguSelect: document.getElementById("sigunguSelect"),
+      dongSelect: document.getElementById("dongSelect"),
+      regionSearch: document.getElementById("regionSearch"),
+      autocompleteList: document.getElementById("autocompleteList"),
+      recentList: document.getElementById("recentList"),
+      favoriteList: document.getElementById("favoriteList"),
+      dataNotice: document.getElementById("dataNotice"),
+      loadingLine: document.getElementById("loadingLine"),
+      status: document.getElementById("status"),
+      dashboard: document.getElementById("dashboard")
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#039;"
+      })[char]);
+    }
+
+    function readStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function writeStorage(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    function numberOrNull(value) {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    }
+
+    function hasValue(value) {
+      return value !== null && value !== undefined && Number.isFinite(Number(value));
+    }
+
+    function gte(value, target) {
+      return hasValue(value) && Number(value) >= target;
+    }
+
+    function lte(value, target) {
+      return hasValue(value) && Number(value) <= target;
+    }
+
+    function lt(value, target) {
+      return hasValue(value) && Number(value) < target;
+    }
+
+    function between(value, min, max) {
+      return hasValue(value) && Number(value) >= min && Number(value) <= max;
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function formatNumber(value, digits = 0) {
+      const number = numberOrNull(value);
+      if (number === null) return "--";
+      return number.toLocaleString("ko-KR", {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      });
+    }
+
+    function formatUpdated(date) {
+      return new Intl.DateTimeFormat("ko-KR", {
+        month: "long",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: false
+      }).format(date);
+    }
+
+    function formatTimeLabel(time) {
+      if (!time) return "--";
+      const value = String(time);
+      const datePart = value.slice(5, 10).replace("-", ".");
+      const hourPart = value.slice(11, 13);
+      return `${datePart} ${Number(hourPart)}시`;
+    }
+
+    function weatherInfo(code) {
+      return WEATHER_META[Number(code)] || ["알 수 없음", "?"];
+    }
+
+    function setStatus(message, type = "info") {
+      if (!message) {
+        els.status.className = "status";
+        els.status.textContent = "";
+        return;
+      }
+      const icon = type === "success" ? "✓" : type === "error" ? "!" : type === "warning" ? "!" : "i";
+      els.status.className = `status show ${type}`;
+      els.status.innerHTML = `<span aria-hidden="true">${icon}</span><span>${escapeHtml(message)}</span>`;
+    }
+
+    function setLoading(isLoading) {
+      state.loading = isLoading;
+      els.loadingLine.classList.toggle("show", isLoading);
+      refreshButtonStates();
+    }
+
+    function refreshButtonStates() {
+      const hasRegion = Boolean(state.selectedRegion);
+      els.lookupButton.disabled = state.loading || !hasRegion;
+      els.geoButton.disabled = state.loading;
+      els.favoriteSaveButton.disabled = state.loading || !hasRegion;
+      els.refreshButton.disabled = state.loading || !hasRegion;
+      els.regionSearch.disabled = state.loading || !state.flatRegions.length;
+    }
+
+    function isGeolocationRegion(region) {
+      return region?.source === "geolocation";
+    }
+
+    function isValidRegion(region) {
+      return Boolean(region && region.label && (isGeolocationRegion(region) || (region.sido && region.sigungu && region.dong)));
+    }
+
+    function hasCoordinates(region) {
+      return Boolean(region && hasValue(region.lat) && hasValue(region.lng));
+    }
+
+    function findRegionInLoadedData(region) {
+      if (!region) return null;
+      if (isGeolocationRegion(region)) return hasCoordinates(region) ? region : null;
+      const dongs = state.regions?.[region.sido]?.[region.sigungu];
+      if (!Array.isArray(dongs)) return null;
+      const dong = dongs.find((item) => item.name === region.dong);
+      if (!dong) return null;
+      return {
+        sido: region.sido,
+        sigungu: region.sigungu,
+        dong: dong.name,
+        lat: hasValue(dong.lat) ? Number(dong.lat) : null,
+        lng: hasValue(dong.lng) ? Number(dong.lng) : null,
+        label: `${region.sido} ${region.sigungu} ${dong.name}`
+      };
+    }
+
+    function regionStats(regions) {
+      const sidoNames = Object.keys(regions || {});
+      let sigunguCount = 0;
+      let dongCount = 0;
+      let coordinateCount = 0;
+
+      sidoNames.forEach((sido) => {
+        const sigunguMap = regions[sido] || {};
+        const sigunguNames = Object.keys(sigunguMap);
+        sigunguCount += sigunguNames.length;
+        sigunguNames.forEach((sigungu) => {
+          const dongs = Array.isArray(sigunguMap[sigungu]) ? sigunguMap[sigungu] : [];
+          dongCount += dongs.length;
+          coordinateCount += dongs.filter((dong) => hasValue(dong.lat) && hasValue(dong.lng)).length;
+        });
+      });
+
+      return { sidoCount: sidoNames.length, sigunguCount, dongCount, coordinateCount };
+    }
+
+    function renderDataNotice(stats) {
+      const isSampleLike = stats.sigunguCount < 230 || stats.dongCount < 3000;
+      if (!isSampleLike) {
+        els.dataNotice.classList.remove("show");
+        els.dataNotice.textContent = "";
+        return;
+      }
+      els.dataNotice.classList.add("show");
+      els.dataNotice.textContent = `현재는 샘플 지역 데이터입니다. 전국 데이터 파일을 교체하면 모든 지역을 사용할 수 있습니다. 현재 로드: 시/도 ${stats.sidoCount}개, 시/군/구 ${stats.sigunguCount}개, 읍/면/동 ${stats.dongCount}개, 좌표 ${stats.coordinateCount}개.`;
+    }
+
+    function flattenRegions(regions) {
+      const flat = [];
+      Object.entries(regions || {}).forEach(([sido, sigunguMap]) => {
+        Object.entries(sigunguMap || {}).forEach(([sigungu, dongs]) => {
+          (Array.isArray(dongs) ? dongs : []).forEach((dong) => {
+            if (dong && dong.name) {
+              flat.push({
+                sido,
+                sigungu,
+                dong: dong.name,
+                lat: hasValue(dong.lat) ? Number(dong.lat) : null,
+                lng: hasValue(dong.lng) ? Number(dong.lng) : null,
+                label: `${sido} ${sigungu} ${dong.name}`
+              });
+            }
+          });
+        });
+      });
+      return flat;
+    }
+
+    async function loadKoreaRegions() {
+      const response = await fetch(REGION_DATA_URL, { cache: "no-cache" });
+      if (!response.ok) throw new Error(`${REGION_DATA_URL} 응답 오류`);
+      const data = await response.json();
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("지역 데이터 형식이 올바르지 않아요.");
+      }
+      state.regions = data;
+      state.flatRegions = flattenRegions(data);
+      renderDataNotice(regionStats(data));
+      return data;
+    }
+
+    function renderRegionSelectors() {
+      const sidoNames = Object.keys(state.regions);
+      els.sidoSelect.innerHTML = `<option value="">시/도 선택</option>` + sidoNames
+        .map((sido) => `<option value="${escapeHtml(sido)}">${escapeHtml(sido)}</option>`)
+        .join("");
+      els.sigunguSelect.innerHTML = `<option value="">시/군/구 선택</option>`;
+      els.dongSelect.innerHTML = `<option value="">읍/면/동 선택</option>`;
+      els.sidoSelect.disabled = !sidoNames.length;
+      els.sigunguSelect.disabled = true;
+      els.dongSelect.disabled = true;
+      refreshButtonStates();
+    }
+
+    function updateSigunguOptions(clearSelected = true) {
+      const sido = els.sidoSelect.value;
+      const sigunguNames = Object.keys(state.regions[sido] || {});
+      if (!sido) {
+        els.sigunguSelect.innerHTML = `<option value="">시/군/구 선택</option>`;
+        els.sigunguSelect.disabled = true;
+      } else if (!sigunguNames.length) {
+        els.sigunguSelect.innerHTML = `<option value="">이 지역의 시군구 데이터가 아직 없습니다.</option>`;
+        els.sigunguSelect.disabled = true;
+        setStatus("이 지역의 시군구 데이터가 아직 없습니다.", "warning");
+      } else {
+        els.sigunguSelect.innerHTML = `<option value="">시/군/구 선택</option>` + sigunguNames
+          .map((sigungu) => `<option value="${escapeHtml(sigungu)}">${escapeHtml(sigungu)}</option>`)
+          .join("");
+        els.sigunguSelect.disabled = false;
+      }
+      els.dongSelect.innerHTML = `<option value="">읍/면/동 선택</option>`;
+      els.dongSelect.disabled = true;
+      if (clearSelected) state.selectedRegion = null;
+      refreshButtonStates();
+    }
+
+    function updateDongOptions(clearSelected = true) {
+      const sido = els.sidoSelect.value;
+      const sigungu = els.sigunguSelect.value;
+      const dongs = state.regions[sido]?.[sigungu] || [];
+      if (!sigungu) {
+        els.dongSelect.innerHTML = `<option value="">읍/면/동 선택</option>`;
+        els.dongSelect.disabled = true;
+      } else if (!dongs.length) {
+        els.dongSelect.innerHTML = `<option value="">이 지역의 읍면동 데이터가 아직 없습니다.</option>`;
+        els.dongSelect.disabled = true;
+        setStatus("이 지역의 읍면동 데이터가 아직 없습니다.", "warning");
+      } else {
+        els.dongSelect.innerHTML = `<option value="">읍/면/동 선택</option>` + dongs
+          .map((dong, index) => `<option value="${index}">${escapeHtml(dong.name)}${hasValue(dong.lat) && hasValue(dong.lng) ? "" : " (좌표 없음)"}</option>`)
+          .join("");
+        els.dongSelect.disabled = false;
+      }
+      if (clearSelected) state.selectedRegion = null;
+      refreshButtonStates();
+    }
+
+    function syncSelectors(region) {
+      if (!region || !state.regions[region.sido]) return;
+      els.sidoSelect.value = region.sido;
+      updateSigunguOptions(false);
+      els.sigunguSelect.value = region.sigungu;
+      updateDongOptions(false);
+      const dongs = state.regions[region.sido]?.[region.sigungu] || [];
+      const index = dongs.findIndex((dong) => dong.name === region.dong);
+      els.dongSelect.value = index >= 0 ? String(index) : "";
+    }
+
+    function getSelectedRegionFromDropdown() {
+      const sido = els.sidoSelect.value;
+      const sigungu = els.sigunguSelect.value;
+      const index = Number(els.dongSelect.value);
+      const dong = state.regions[sido]?.[sigungu]?.[index];
+      if (!dong) return null;
+      return {
+        sido,
+        sigungu,
+        dong: dong.name,
+        lat: hasValue(dong.lat) ? Number(dong.lat) : null,
+        lng: hasValue(dong.lng) ? Number(dong.lng) : null,
+        label: `${sido} ${sigungu} ${dong.name}`
+      };
+    }
+
+    function searchKoreanRegions(query) {
+      const normalized = String(query || "").trim().toLowerCase();
+      if (!normalized) return [];
+      return state.flatRegions
+        .filter((region) => {
+          const haystack = `${region.sido} ${region.sigungu} ${region.dong} ${region.label}`.toLowerCase();
+          return haystack.includes(normalized);
+        })
+        .slice(0, 10);
+    }
+
+    function renderAutocomplete(results) {
+      if (!results.length) {
+        els.autocompleteList.classList.remove("show");
+        els.autocompleteList.innerHTML = "";
+        return;
+      }
+      els.autocompleteList.innerHTML = results.map((region, index) => `
+        <button class="suggestion" type="button" data-index="${index}" role="option">
+          <strong>${escapeHtml(region.label)}</strong>
+          <span>${hasCoordinates(region) ? "좌표 있음" : "좌표 없음"}</span>
+        </button>
+      `).join("");
+      els.autocompleteList.classList.add("show");
+      els.autocompleteList.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => {
+          const region = results[Number(button.dataset.index)];
+          selectRegion(region, true);
+          els.regionSearch.value = region.label;
+          els.autocompleteList.classList.remove("show");
+        });
+      });
+    }
+
+    function selectRegion(region, autoLookup = false) {
+      if (!isValidRegion(region)) {
+        setStatus("선택한 지역 정보를 확인할 수 없어요.", "error");
+        return;
+      }
+      state.selectedRegion = { ...region };
+      syncSelectors(region);
+      refreshButtonStates();
+      if (!hasCoordinates(region)) {
+        setStatus("좌표 데이터가 없는 지역입니다.", "warning");
+      }
+      if (autoLookup) {
+        loadRegionDashboard(region);
+      }
+    }
+
+    async function fetchOpenMeteoWeather(lat, lng) {
+      const params = new URLSearchParams({
+        latitude: String(lat),
+        longitude: String(lng),
+        current: [
+          "temperature_2m",
+          "apparent_temperature",
+          "relative_humidity_2m",
+          "precipitation_probability",
+          "precipitation",
+          "rain",
+          "showers",
+          "snowfall",
+          "weather_code",
+          "wind_speed_10m"
+        ].join(","),
+        hourly: [
+          "temperature_2m",
+          "apparent_temperature",
+          "relative_humidity_2m",
+          "precipitation_probability",
+          "precipitation",
+          "weather_code",
+          "wind_speed_10m"
+        ].join(","),
+        forecast_days: "2",
+        wind_speed_unit: "ms",
+        timezone: "auto"
+      });
+      const response = await fetch(`${WEATHER_API}?${params.toString()}`);
+      if (!response.ok) throw new Error("날씨 정보를 불러오지 못했어요.");
+      const data = await response.json();
+      if (data.error) throw new Error(data.reason || "날씨 API 오류가 발생했어요.");
+      return data;
+    }
+
+    async function fetchOpenMeteoAirQuality(lat, lng) {
+      const params = new URLSearchParams({
+        latitude: String(lat),
+        longitude: String(lng),
+        current: "pm10,pm2_5,uv_index,ozone,nitrogen_dioxide",
+        hourly: "pm10,pm2_5,uv_index,ozone,nitrogen_dioxide",
+        forecast_days: "2",
+        timezone: "auto"
+      });
+      const response = await fetch(`${AIR_API}?${params.toString()}`);
+      if (!response.ok) throw new Error("대기질 정보를 불러오지 못했어요.");
+      const data = await response.json();
+      if (data.error) throw new Error(data.reason || "대기질 API 오류가 발생했어요.");
+      return data;
+    }
+
+    async function fetchKmaForecastPlaceholder() {
+      // TODO: 기상청/공공데이터포털 API는 서비스키가 필요합니다.
+      // 경고: 서비스키를 GitHub Pages용 index.html에 직접 넣지 마세요.
+      // 필요하면 별도 백엔드, 서버리스 함수, 프록시에서 키를 보호한 뒤 연결하세요.
+      return { enabled: false, provider: "KMA", data: null };
+    }
+
+    async function fetchAirKoreaPlaceholder() {
+      // TODO: 에어코리아 API는 서비스키가 필요합니다.
+      // 경고: 서비스키를 정적 HTML/JavaScript에 직접 넣으면 누구나 볼 수 있습니다.
+      return { enabled: false, provider: "AirKorea", data: null };
+    }
+
+    async function loadRegionDashboard(region, options = {}) {
+      if (!isValidRegion(region)) {
+        setStatus("선택한 지역 정보를 확인할 수 없어요.", "error");
+        return;
+      }
+
+      if (!hasCoordinates(region)) {
+        setStatus("좌표 데이터가 없는 지역입니다.", "warning");
+        return;
+      }
+
+      state.selectedRegion = { ...region };
+      setLoading(true);
+      setStatus(`${region.label} 생활환경을 확인하고 있어요.`);
+
+      const [weatherResult, airResult] = await Promise.allSettled([
+        fetchOpenMeteoWeather(region.lat, region.lng),
+        fetchOpenMeteoAirQuality(region.lat, region.lng)
+      ]);
+
+      fetchKmaForecastPlaceholder();
+      fetchAirKoreaPlaceholder();
+
+      const weather = weatherResult.status === "fulfilled" ? weatherResult.value : null;
+      const air = airResult.status === "fulfilled" ? airResult.value : null;
+      const warnings = [];
+
+      if (!weather) warnings.push(weatherResult.reason?.message || "날씨 데이터를 불러오지 못했어요.");
+      if (!air) warnings.push(airResult.reason?.message || "대기질 데이터를 불러오지 못했어요.");
+
+      if (!weather && !air) {
+        setLoading(false);
+        setStatus("날씨와 대기질 정보를 모두 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
+        return;
+      }
+
+      state.currentData = {
+        region: { ...region },
+        weather,
+        air,
+        loadedAt: new Date(),
+        warnings
+      };
+      writeStorage(STORAGE_KEYS.last, region);
+      saveRecentRegion(region);
+      renderDashboard();
+      renderRegionCollections();
+
+      if (warnings.length) {
+        setStatus(`${region.label} 정보를 표시했지만 ${warnings.join(" ")}`, "warning");
+      } else {
+        setStatus(options.message || `${region.label} 기준으로 업데이트했어요.`, "success");
+      }
+
+      setLoading(false);
+    }
+
+    function getContext(periodId = state.selectedPeriod) {
+      const data = state.currentData;
+      const period = PERIODS.find((item) => item.id === periodId) || PERIODS[0];
+      const currentWeather = data?.weather?.current || {};
+      const currentAir = data?.air?.current || {};
+      const baseTime = currentWeather.time || currentAir.time || data?.weather?.hourly?.time?.[0] || data?.air?.hourly?.time?.[0] || "";
+
+      if (period.id === "now") {
+        return normalizeContext(period, baseTime, currentWeather, currentAir);
+      }
+
+      const targetTime = makeTargetTime(baseTime, period.hour);
+      const weatherHourly = data?.weather?.hourly || {};
+      const airHourly = data?.air?.hourly || {};
+      const weatherIndex = nearestIndex(weatherHourly.time, targetTime);
+      const airIndex = nearestIndex(airHourly.time, targetTime);
+      return normalizeContext(
+        period,
+        weatherHourly.time?.[weatherIndex] || airHourly.time?.[airIndex] || targetTime,
+        hourlyValue(weatherHourly, weatherIndex),
+        hourlyValue(airHourly, airIndex)
+      );
+    }
+
+    function normalizeContext(period, time, weather, air) {
+      return {
+        period,
+        time,
+        temperature: numberOrNull(weather.temperature_2m),
+        apparent: numberOrNull(weather.apparent_temperature),
+        humidity: numberOrNull(weather.relative_humidity_2m),
+        pop: numberOrNull(weather.precipitation_probability),
+        precipitation: numberOrNull(weather.precipitation),
+        rain: numberOrNull(weather.rain),
+        showers: numberOrNull(weather.showers),
+        snowfall: numberOrNull(weather.snowfall),
+        weatherCode: numberOrNull(weather.weather_code),
+        wind: numberOrNull(weather.wind_speed_10m),
+        pm25: numberOrNull(air.pm2_5),
+        pm10: numberOrNull(air.pm10),
+        uv: numberOrNull(air.uv_index),
+        ozone: numberOrNull(air.ozone),
+        no2: numberOrNull(air.nitrogen_dioxide)
+      };
+    }
+
+    function makeTargetTime(baseTime, hour) {
+      const date = String(baseTime || new Date().toISOString()).slice(0, 10);
+      return `${date}T${String(hour).padStart(2, "0")}:00`;
+    }
+
+    function localMinute(time) {
+      const value = String(time || "");
+      const day = Number(value.slice(8, 10)) || 1;
+      const hour = Number(value.slice(11, 13)) || 0;
+      const minute = Number(value.slice(14, 16)) || 0;
+      return day * 24 * 60 + hour * 60 + minute;
+    }
+
+    function nearestIndex(times, target) {
+      if (!Array.isArray(times) || !times.length) return -1;
+      const targetMinute = localMinute(target);
+      let bestIndex = 0;
+      let bestDiff = Infinity;
+      times.forEach((time, index) => {
+        const diff = Math.abs(localMinute(time) - targetMinute);
+        if (diff < bestDiff) {
+          bestIndex = index;
+          bestDiff = diff;
+        }
+      });
+      return bestIndex;
+    }
+
+    function hourlyValue(hourly, index) {
+      if (!hourly || index < 0) return {};
+      return {
+        time: hourly.time?.[index],
+        temperature_2m: hourly.temperature_2m?.[index],
+        apparent_temperature: hourly.apparent_temperature?.[index],
+        relative_humidity_2m: hourly.relative_humidity_2m?.[index],
+        precipitation_probability: hourly.precipitation_probability?.[index],
+        precipitation: hourly.precipitation?.[index],
+        weather_code: hourly.weather_code?.[index],
+        wind_speed_10m: hourly.wind_speed_10m?.[index],
+        pm10: hourly.pm10?.[index],
+        pm2_5: hourly.pm2_5?.[index],
+        uv_index: hourly.uv_index?.[index],
+        ozone: hourly.ozone?.[index],
+        nitrogen_dioxide: hourly.nitrogen_dioxide?.[index]
+      };
+    }
+
+    function isRainOrSnow(ctx) {
+      const codes = [
+        51, 53, 55, 56, 57, 61, 63, 65, 66, 67,
+        71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99
+      ];
+      return codes.includes(Number(ctx.weatherCode)) ||
+        Number(ctx.rain || 0) > 0 ||
+        Number(ctx.showers || 0) > 0 ||
+        Number(ctx.snowfall || 0) > 0;
+    }
+
+    function calculateOutingScore(ctx) {
+      let score = 100;
+      const penalties = [];
+
+      if (gte(ctx.pop, 60)) {
+        score -= 20;
+        penalties.push("강수확률 60% 이상 -20");
+      }
+      if (gte(ctx.precipitation, 0.5)) {
+        score -= 20;
+        penalties.push("강수량 0.5mm 이상 -20");
+      }
+      if (isRainOrSnow(ctx)) {
+        score -= 25;
+        penalties.push("비/눈 예보 -25");
+      }
+      if (gte(ctx.pm25, 35)) {
+        score -= 20;
+        penalties.push("PM2.5 35 이상 -20");
+      }
+      if (gte(ctx.pm10, 80)) {
+        score -= 15;
+        penalties.push("PM10 80 이상 -15");
+      }
+      if (gte(ctx.uv, 7)) {
+        score -= 10;
+        penalties.push("자외선 7 이상 -10");
+      }
+      if (gte(ctx.wind, 10)) {
+        score -= 10;
+        penalties.push("풍속 10m/s 이상 -10");
+      }
+      if (gte(ctx.humidity, 80)) {
+        score -= 5;
+        penalties.push("습도 80% 이상 -5");
+      }
+      if (gte(ctx.temperature, 32)) {
+        score -= 15;
+        penalties.push("기온 32도 이상 -15");
+      }
+      if (lte(ctx.temperature, 0)) {
+        score -= 15;
+        penalties.push("기온 0도 이하 -15");
+      }
+
+      return { score: clamp(score, 0, 100), penalties };
+    }
+
+    function scoreTone(score) {
+      if (score >= 80) return { key: "good", label: "좋음", message: "오늘은 외출하기 좋아요." };
+      if (score >= 60) return { key: "normal", label: "보통", message: "무난하지만 일부 주의가 필요해요." };
+      if (score >= 40) return { key: "caution", label: "주의", message: "외출 전 준비가 필요해요." };
+      return { key: "bad", label: "나쁨", message: "가능하면 실내 활동을 추천해요." };
+    }
+
+    function judgement(title, icon, result, tone, reason) {
+      return { title, icon, result, tone, reason };
+    }
+
+    function buildLifeRecommendations(ctx) {
+      const rainy = isRainOrSnow(ctx);
+      const umbrella = gte(ctx.pop, 60) || gte(ctx.precipitation, 0.5) || rainy
+        ? judgement("우산", "☂", "필요", rainy ? "bad" : "caution", "비나 눈 가능성이 높아 챙기는 편이 안전해요.")
+        : gte(ctx.pop, 30)
+          ? judgement("우산", "☂", "접이식 권장", "normal", "소나기 가능성이 있어 작은 우산이 마음 편해요.")
+          : judgement("우산", "☀", "불필요", "good", "강수 가능성이 낮아 가볍게 나가도 돼요.");
+
+      const mask = gte(ctx.pm25, 35) || gte(ctx.pm10, 80)
+        ? judgement("마스크", "□", "권장", "bad", "미세먼지가 나빠 마스크를 준비하세요.")
+        : gte(ctx.pm25, 15) || gte(ctx.pm10, 30)
+          ? judgement("마스크", "□", "민감군 권장", "normal", "민감군은 외출 시간이 길면 챙겨주세요.")
+          : judgement("마스크", "✓", "불필요", "good", "공기질이 비교적 깨끗해요.");
+
+      const laundry = rainy || gte(ctx.pm25, 35) || gte(ctx.pm10, 80)
+        ? judgement("빨래", "◇", "비추천", "bad", "비나 미세먼지 영향이 있어 실내건조가 나아요.")
+        : lt(ctx.pop, 30) && lt(ctx.humidity, 70) && lt(ctx.pm10, 80)
+          ? judgement("빨래", "◇", "가능", "good", "습도와 먼지가 무난해 바깥 건조도 괜찮아요.")
+          : judgement("빨래", "◇", "실내건조", "normal", "조건이 애매해 실내건조를 권장해요.");
+
+      const walk = rainy || gte(ctx.wind, 10) || gte(ctx.pm25, 35)
+        ? judgement("산책", "○", "비추천", "bad", "비, 강풍, 먼지 중 하나가 부담돼요.")
+        : between(ctx.temperature, 5, 28) && lt(ctx.pop, 40) && lt(ctx.pm25, 35)
+          ? judgement("산책", "○", "좋음", "good", "걷기 좋은 조건이에요.")
+          : judgement("산책", "○", "짧게", "normal", "기온이나 강수 가능성을 보고 짧게 다녀오세요.");
+
+      const ventilation = lt(ctx.pm25, 15) && lt(ctx.pm10, 30)
+        ? judgement("환기", "▣", "좋음", "good", "공기질이 좋아 창문을 열기 괜찮아요.")
+        : gte(ctx.pm25, 35) || gte(ctx.pm10, 80)
+          ? judgement("환기", "▣", "비추천", "bad", "미세먼지가 높아 창문은 닫아두세요.")
+          : judgement("환기", "▣", "10분", "normal", "짧게 환기하고 닫는 편이 좋아요.");
+
+      return [umbrella, mask, laundry, walk, ventilation, clothingRecommendation(ctx.temperature)];
+    }
+
+    function clothingRecommendation(temp) {
+      if (!hasValue(temp)) return judgement("옷차림", "◐", "확인 필요", "normal", "기온 정보가 들어오면 옷차림을 추천해요.");
+      if (temp >= 28) return judgement("옷차림", "◐", "얇게", "caution", "반팔과 얇은 옷이 좋아요.");
+      if (temp >= 23) return judgement("옷차림", "◐", "가볍게", "good", "반팔 또는 얇은 셔츠가 적당해요.");
+      if (temp >= 17) return judgement("옷차림", "◐", "긴팔", "good", "긴팔 또는 얇은 겉옷을 챙기세요.");
+      if (temp >= 10) return judgement("옷차림", "◐", "자켓", "normal", "자켓이나 가디건이 어울려요.");
+      if (temp >= 5) return judgement("옷차림", "◐", "코트", "caution", "코트로 체온을 지켜주세요.");
+      if (temp >= 0) return judgement("옷차림", "◐", "패딩", "caution", "패딩이 필요한 날씨예요.");
+      return judgement("옷차림", "◐", "두껍게", "bad", "두꺼운 패딩과 장갑을 준비하세요.");
+    }
+
+    function buildActivityModes(ctx) {
+      const rainy = isRainOrSnow(ctx);
+      const dog = rainy || gte(ctx.temperature, 32) || lte(ctx.temperature, 0) || gte(ctx.pm25, 35)
+        ? judgement("강아지 산책", "○", "비추천", "bad", "발바닥 열기, 추위, 먼지, 비를 피하는 편이 좋아요.")
+        : gte(ctx.temperature, 29)
+          ? judgement("강아지 산책", "○", "주의", "caution", "낮 시간대는 더워서 아침이나 저녁을 추천해요.")
+          : judgement("강아지 산책", "○", "가능", "good", "물과 배변봉투만 챙기면 무난해요.");
+
+      const bike = rainy || gte(ctx.wind, 10) || gte(ctx.pop, 50)
+        ? judgement("자전거/킥보드", "↝", "비추천", "bad", "비, 강풍, 젖은 노면 가능성이 있어 위험해요.")
+        : gte(ctx.wind, 6) || gte(ctx.pop, 30)
+          ? judgement("자전거/킥보드", "↝", "주의", "caution", "바람과 소나기 가능성을 보고 천천히 이동하세요.")
+          : judgement("자전거/킥보드", "↝", "가능", "good", "이동하기 무난한 조건이에요.");
+
+      const rainRisk = maxPrecipitationProbabilityForTodayTomorrow() >= 50;
+      const carWash = rainRisk || gte(ctx.pm10, 80)
+        ? judgement("세차", "◇", "비추천", "bad", rainRisk ? "오늘이나 내일 비 가능성이 높아요." : "먼지가 높아 금방 더러워질 수 있어요.")
+        : judgement("세차", "◇", "가능", "good", "강수 가능성과 먼지가 낮아 세차하기 괜찮아요.");
+
+      const bedding = gte(ctx.pm10, 80) || gte(ctx.pm25, 35) || gte(ctx.humidity, 70)
+        ? judgement("이불털기", "▣", "비추천", "bad", "먼지나 습도가 높아 실내 관리가 나아요.")
+        : judgement("이불털기", "▣", "가능", "good", "먼지와 습도가 낮아 짧게 털기 괜찮아요.");
+
+      const exercise = gte(ctx.pm25, 35) || gte(ctx.uv, 8) || gte(ctx.temperature, 32)
+        ? judgement("야외운동", "△", "비추천", "bad", "먼지, 자외선, 더위 중 부담 요소가 커요.")
+        : gte(ctx.uv, 7) || gte(ctx.temperature, 29)
+          ? judgement("야외운동", "△", "주의", "caution", "선크림과 수분 보충을 챙기고 강도를 낮추세요.")
+          : judgement("야외운동", "△", "가능", "good", "무리하지 않으면 야외운동도 괜찮아요.");
+
+      return [dog, bike, carWash, bedding, exercise];
+    }
+
+    function maxPrecipitationProbabilityForTodayTomorrow() {
+      const values = state.currentData?.weather?.hourly?.precipitation_probability || [];
+      if (!values.length) return 0;
+      return Math.max(...values.slice(0, 48).map((value) => Number(value) || 0));
+    }
+
+    function summaryText(ctx) {
+      const weather = weatherInfo(ctx.weatherCode)[0];
+      return `${ctx.period.label} 기준 ${weather}, 강수 ${formatNumber(ctx.pop)}%, PM2.5 ${formatNumber(ctx.pm25, 1)}, 자외선 ${formatNumber(ctx.uv, 1)}로 판단했어요.`;
+    }
+
+    function renderMainJudgement(ctx, scoreInfo) {
+      const tone = scoreTone(scoreInfo.score);
+      const weather = weatherInfo(ctx.weatherCode);
+      const region = state.currentData.region;
+      return `
+        <section class="hero panel ${tone.key}" aria-label="메인 판단 카드">
+          <div class="hero-head">
+            <div class="place">
+              <h2>${escapeHtml(region.label)}</h2>
+              <p>${escapeHtml(formatUpdated(state.currentData.loadedAt))} 업데이트<br>${escapeHtml(formatTimeLabel(ctx.time))} 기준</p>
+            </div>
+            <div class="hero-tools">
+              <button class="btn small" id="heroRefreshButton" type="button"><span aria-hidden="true">↻</span>새로고침</button>
+              <button class="btn small" id="heroFavoriteButton" type="button"><span aria-hidden="true">★</span>저장</button>
+            </div>
+          </div>
+          <div class="hero-main">
+            <div class="score ${tone.key}">
+              <div>
+                <strong>${scoreInfo.score}</strong>
+                <span>외출 점수</span>
+              </div>
+            </div>
+            <div class="judgement">
+              <span class="badge ${tone.key}"><span aria-hidden="true">${weather[1]}</span>${tone.label} · ${escapeHtml(weather[0])}</span>
+              <h3>${escapeHtml(tone.message)}</h3>
+              <p>${escapeHtml(summaryText(ctx))}</p>
+            </div>
+          </div>
+          <div class="penalties" aria-label="감점 사유">
+            ${scoreInfo.penalties.length ? scoreInfo.penalties.map((item) => `<span class="penalty">${escapeHtml(item)}</span>`).join("") : `<span class="penalty">감점 사유 없음</span>`}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderPeriodChips() {
+      return `
+        <section class="time-card panel" aria-label="시간대 선택">
+          <div class="section-title">
+            <h2>언제 나가나요?</h2>
+            <span>선택 시간대 기준</span>
+          </div>
+          <div class="time-chips">
+            ${PERIODS.map((period) => `<button class="chip ${period.id === state.selectedPeriod ? "active" : ""}" type="button" data-period="${period.id}">${escapeHtml(period.label)}</button>`).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderLifeCards(recommendations) {
+      return recommendations.map((item) => `
+        <article class="life-card ${item.tone}">
+          <div class="life-top">
+            <div>
+              <span class="icon" aria-hidden="true">${item.icon}</span>
+              <h3>${escapeHtml(item.title)}</h3>
+            </div>
+            <span class="result-badge tone-${item.tone}">${escapeHtml(item.result)}</span>
+          </div>
+          <p>${escapeHtml(item.reason)}</p>
+        </article>
+      `).join("");
+    }
+
+    function renderActivityModes(modes) {
+      return modes.map((item) => `
+        <article class="mode-card">
+          <span class="icon" aria-hidden="true">${item.icon}</span>
+          <div class="mode-copy">
+            <h3>${escapeHtml(item.title)}</h3>
+            <p>${escapeHtml(item.reason)}</p>
+          </div>
+          <span class="result-badge tone-${item.tone}">${escapeHtml(item.result)}</span>
+        </article>
+      `).join("");
+    }
+
+    function metricRows(ctx) {
+      return [
+        ["기온", ctx.temperature, "°C", 1],
+        ["체감온도", ctx.apparent, "°C", 1],
+        ["강수확률", ctx.pop, "%", 0],
+        ["강수량", ctx.precipitation, "mm", 1],
+        ["풍속", ctx.wind, "m/s", 1],
+        ["습도", ctx.humidity, "%", 0],
+        ["자외선", ctx.uv, "지수", 1],
+        ["PM2.5", ctx.pm25, "㎍/㎥", 1],
+        ["PM10", ctx.pm10, "㎍/㎥", 1],
+        ["오존", ctx.ozone, "㎍/㎥", 1],
+        ["이산화질소", ctx.no2, "㎍/㎥", 1]
+      ];
+    }
+
+    function renderMetrics(ctx) {
+      return metricRows(ctx).map((item) => `
+        <article class="metric-card">
+          <div class="name">${escapeHtml(item[0])}</div>
+          <div class="value">
+            <strong>${formatNumber(item[1], item[3])}</strong>
+            <span class="unit">${escapeHtml(item[2])}</span>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function buildHourlyItems() {
+      const weatherHourly = state.currentData?.weather?.hourly || {};
+      const airHourly = state.currentData?.air?.hourly || {};
+      const times = weatherHourly.time || airHourly.time || [];
+      if (!times.length) return [];
+      const baseTime = state.currentData?.weather?.current?.time || state.currentData?.air?.current?.time || times[0];
+      const start = Math.max(0, nearestIndex(times, baseTime));
+      return times.slice(start, start + 12).map((time, offset) => {
+        const index = start + offset;
+        const airIndex = nearestIndex(airHourly.time, time);
+        return {
+          time,
+          temp: weatherHourly.temperature_2m?.[index],
+          pop: weatherHourly.precipitation_probability?.[index],
+          wind: weatherHourly.wind_speed_10m?.[index],
+          uv: airHourly.uv_index?.[airIndex],
+          pm25: airHourly.pm2_5?.[airIndex],
+          code: weatherHourly.weather_code?.[index]
+        };
+      });
+    }
+
+    function renderHourlyForecast() {
+      const items = buildHourlyItems();
+      if (!items.length) {
+        return `<div class="empty panel"><strong>예보 없음</strong>시간대별 데이터를 불러오지 못했어요.</div>`;
+      }
+      return items.map((item) => {
+        const weather = weatherInfo(item.code);
+        return `
+          <article class="hour-card" title="${escapeHtml(weather[0])}">
+            <div class="time">${escapeHtml(formatTimeLabel(item.time))}</div>
+            <div class="hour-main">
+              <strong>${formatNumber(item.temp, 0)}°</strong>
+              <span class="weather-icon" aria-hidden="true">${weather[1]}</span>
+            </div>
+            <div class="hour-detail">
+              <span>강수 ${formatNumber(item.pop, 0)}%</span>
+              <span>바람 ${formatNumber(item.wind, 1)}m/s</span>
+              <span>자외선 ${formatNumber(item.uv, 1)}</span>
+              <span>PM2.5 ${formatNumber(item.pm25, 1)}</span>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderDashboard() {
+      if (!state.currentData) return;
+      const ctx = getContext();
+      const scoreInfo = calculateOutingScore(ctx);
+      const recommendations = buildLifeRecommendations(ctx);
+      const modes = buildActivityModes(ctx);
+
+      els.dashboard.innerHTML = `
+        <div class="layout">
+          <div class="sticky">
+            ${renderMainJudgement(ctx, scoreInfo)}
+            ${renderPeriodChips()}
+          </div>
+          <div class="content-stack">
+            <div class="section-title">
+              <h2>생활 판단</h2>
+              <span>오늘 바로 할 일</span>
+            </div>
+            <section class="life-grid" aria-label="생활 판단 6개 카드">
+              ${renderLifeCards(recommendations)}
+            </section>
+
+            <div class="section-title">
+              <h2>생활 모드</h2>
+              <span>상황별 가능 여부</span>
+            </div>
+            <section class="mode-grid" aria-label="생활 모드 판단">
+              ${renderActivityModes(modes)}
+            </section>
+
+            <details class="details panel">
+              <summary>
+                세부 수치 보기
+                <span>기온 · 먼지 · 오염물질</span>
+              </summary>
+              <div class="details-body">
+                <section class="metric-grid" aria-label="세부 수치">
+                  ${renderMetrics(ctx)}
+                </section>
+              </div>
+            </details>
+
+            <div class="section-title">
+              <h2>시간대별 예보</h2>
+              <span>앞으로 12시간</span>
+            </div>
+            <section class="hourly" aria-label="시간대별 예보">
+              ${renderHourlyForecast()}
+            </section>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll("[data-period]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.selectedPeriod = button.dataset.period;
+          renderDashboard();
+        });
+      });
+      document.getElementById("heroRefreshButton").addEventListener("click", () => {
+        if (state.selectedRegion) loadRegionDashboard(state.selectedRegion, { message: "생활환경 판단을 새로고침했어요." });
+      });
+      document.getElementById("heroFavoriteButton").addEventListener("click", saveFavoriteRegion);
+    }
+
+    function saveFavoriteRegion() {
+      if (!state.selectedRegion) {
+        setStatus("먼저 지역을 조회해 주세요.", "error");
+        return;
+      }
+      const favorites = loadFavoriteRegions();
+      const next = [state.selectedRegion, ...favorites.filter((item) => item.label !== state.selectedRegion.label)].slice(0, 8);
+      writeStorage(STORAGE_KEYS.favorite, next);
+      renderRegionCollections();
+      setStatus(`${state.selectedRegion.label} 지역을 즐겨찾기에 저장했어요.`, "success");
+    }
+
+    function loadFavoriteRegions() {
+      const list = readStorage(STORAGE_KEYS.favorite, []);
+      if (!Array.isArray(list)) return [];
+      return list
+        .map(findRegionInLoadedData)
+        .filter(isValidRegion);
+    }
+
+    function saveRecentRegion(region) {
+      if (!isValidRegion(region)) return;
+      const recent = loadRecentRegions();
+      const next = [region, ...recent.filter((item) => item.label !== region.label)].slice(0, 8);
+      writeStorage(STORAGE_KEYS.recent, next);
+    }
+
+    function loadRecentRegions() {
+      const list = readStorage(STORAGE_KEYS.recent, []);
+      if (!Array.isArray(list)) return [];
+      return list
+        .map(findRegionInLoadedData)
+        .filter(isValidRegion);
+    }
+
+    function renderRegionCollections() {
+      const recent = loadRecentRegions();
+      const favorites = loadFavoriteRegions();
+      els.recentList.innerHTML = recent.length
+        ? recent.map((region, index) => `<button class="chip" type="button" data-recent="${index}">${escapeHtml(region.label)}</button>`).join("")
+        : `<span class="chip">최근 조회 없음</span>`;
+      els.favoriteList.innerHTML = favorites.length
+        ? favorites.map((region, index) => `<button class="chip" type="button" data-favorite="${index}">${escapeHtml(region.label)}</button>`).join("")
+        : `<span class="chip">즐겨찾기 없음</span>`;
+
+      els.recentList.querySelectorAll("[data-recent]").forEach((button) => {
+        button.addEventListener("click", () => selectRegion(recent[Number(button.dataset.recent)], true));
+      });
+      els.favoriteList.querySelectorAll("[data-favorite]").forEach((button) => {
+        button.addEventListener("click", () => selectRegion(favorites[Number(button.dataset.favorite)], true));
+      });
+    }
+
+    function isInKoreaApprox(lat, lng) {
+      return Number(lat) >= 33 && Number(lat) <= 39.7 && Number(lng) >= 124 && Number(lng) <= 132;
+    }
+
+    function getCurrentPosition() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error("이 브라우저는 현재 위치 확인을 지원하지 않아요."));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 10 * 60 * 1000
+        });
+      });
+    }
+
+    async function lookupCurrentLocation() {
+      setLoading(true);
+      setStatus("현재 위치 권한을 확인하고 있어요.");
+      try {
+        const position = await getCurrentPosition();
+        const { latitude, longitude } = position.coords;
+        if (!isInKoreaApprox(latitude, longitude)) {
+          setStatus("현재 위치가 한국 영역 밖으로 보여요. 한국 행정구역을 선택해 조회해 주세요.", "warning");
+          return;
+        }
+        const region = {
+          source: "geolocation",
+          sido: "현재 위치",
+          sigungu: "",
+          dong: "",
+          lat: latitude,
+          lng: longitude,
+          label: "현재 위치"
+        };
+        selectRegion(region, false);
+        await loadRegionDashboard(region, { message: "현재 위치 기준으로 업데이트했어요." });
+      } catch (error) {
+        let message = "현재 위치를 가져오지 못했어요. 지역 선택으로 조회해 주세요.";
+        if (error.code === 1) message = "위치 권한이 거부됐어요. 시/도 → 시/군/구 → 읍/면/동을 선택해 주세요.";
+        if (error.code === 2) message = "현재 위치를 확인할 수 없어요. 지역 선택으로 조회해 주세요.";
+        if (error.code === 3) message = "위치 확인 시간이 초과됐어요. 다시 시도하거나 지역을 선택해 주세요.";
+        setStatus(message, "error");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function bindEvents() {
+      els.sidoSelect.addEventListener("change", updateSigunguOptions);
+      els.sigunguSelect.addEventListener("change", updateDongOptions);
+      els.dongSelect.addEventListener("change", () => {
+        const region = getSelectedRegionFromDropdown();
+        if (region) selectRegion(region, false);
+      });
+      els.lookupButton.addEventListener("click", () => {
+        const region = state.selectedRegion || getSelectedRegionFromDropdown();
+        if (!region) {
+          setStatus("시/도, 시/군/구, 읍/면/동을 모두 선택해 주세요.", "error");
+          return;
+        }
+        selectRegion(region, false);
+        loadRegionDashboard(region);
+      });
+      els.geoButton.addEventListener("click", lookupCurrentLocation);
+      els.favoriteSaveButton.addEventListener("click", saveFavoriteRegion);
+      els.refreshButton.addEventListener("click", () => {
+        if (state.selectedRegion) loadRegionDashboard(state.selectedRegion, { message: "생활환경 판단을 새로고침했어요." });
+      });
+      els.regionSearch.addEventListener("input", () => {
+        renderAutocomplete(searchKoreanRegions(els.regionSearch.value));
+      });
+      els.regionSearch.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        const first = searchKoreanRegions(els.regionSearch.value)[0];
+        if (first) selectRegion(first, true);
+      });
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest(".search-wrap")) {
+          els.autocompleteList.classList.remove("show");
+        }
+      });
+    }
+
+    async function init() {
+      bindEvents();
+      renderRegionCollections();
+      refreshButtonStates();
+      setLoading(true);
+      try {
+        await loadKoreaRegions();
+        renderRegionSelectors();
+        renderRegionCollections();
+        setStatus("한국 행정구역 데이터를 불러왔어요. 지역을 선택해 조회해 주세요.", "success");
+        const last = readStorage(STORAGE_KEYS.last, null);
+        const lastRegion = findRegionInLoadedData(last);
+        if (lastRegion && hasCoordinates(lastRegion)) {
+          selectRegion(lastRegion, false);
+          await loadRegionDashboard(lastRegion, { message: `${lastRegion.label} 마지막 조회 지역을 자동으로 불러왔어요.` });
+        }
+      } catch (error) {
+        els.sidoSelect.innerHTML = `<option value="">지역 데이터 로딩 실패</option>`;
+        els.sidoSelect.disabled = true;
+        setStatus("assets/korea_regions.json을 불러오지 못했어요. GitHub Pages 또는 로컬 서버에서 파일 경로를 확인해 주세요.", "error");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
